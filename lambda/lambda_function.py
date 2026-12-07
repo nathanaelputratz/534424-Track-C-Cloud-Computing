@@ -7,7 +7,6 @@ import boto3
 from botocore.exceptions import ClientError
 
 s3 = boto3.client("s3")
-BUCKET_NAME = os.environ["BUCKET_NAME"]
 PREFIX = "equipment/"
 
 VALID_CATEGORY = (
@@ -20,6 +19,10 @@ VALID_CATEGORY = (
 )
 VALID_STATUS = ("available", "borrowed", "maintenance")
 VALID_CONDITION = ("good", "fair", "damaged")
+
+
+def get_bucket_name():
+    return os.environ["BUCKET_NAME"]
 
 
 def response(code, body):
@@ -45,9 +48,16 @@ def parse_route(event):
     return False, None
 
 
+def parse_json_object(event):
+    data = json.loads(event.get("body") or "{}")
+    if not isinstance(data, dict):
+        raise ValueError("JSON body must be an object")
+    return data
+
+
 def get_equipment_item(item_id):
     try:
-        obj = s3.get_object(Bucket=BUCKET_NAME, Key=item_key(item_id))
+        obj = s3.get_object(Bucket=get_bucket_name(), Key=item_key(item_id))
         return json.loads(obj["Body"].read().decode("utf-8"))
     except ClientError as e:
         code = e.response.get("Error", {}).get("Code", "")
@@ -58,7 +68,7 @@ def get_equipment_item(item_id):
 
 def save_equipment_item(item):
     s3.put_object(
-        Bucket=BUCKET_NAME,
+        Bucket=get_bucket_name(),
         Key=item_key(item["id"]),
         Body=json.dumps(item).encode("utf-8"),
         ContentType="application/json",
@@ -67,13 +77,14 @@ def save_equipment_item(item):
 
 def list_equipment_items():
     items = []
+    bucket = get_bucket_name()
     paginator = s3.get_paginator("list_objects_v2")
-    for page in paginator.paginate(Bucket=BUCKET_NAME, Prefix=PREFIX):
+    for page in paginator.paginate(Bucket=bucket, Prefix=PREFIX):
         for entry in page.get("Contents", []):
             key = entry["Key"]
             if not key.endswith(".json"):
                 continue
-            obj = s3.get_object(Bucket=BUCKET_NAME, Key=key)
+            obj = s3.get_object(Bucket=bucket, Key=key)
             items.append(json.loads(obj["Body"].read().decode("utf-8")))
     return items
 
@@ -87,10 +98,17 @@ def lambda_handler(event, context):
     try:
         # CREATE
         if method == "POST" and not item_id:
-            data = json.loads(event.get("body") or "{}")
-            if not data.get("name") or not data.get("category"):
+            data = parse_json_object(event)
+            name = data.get("name")
+            category = data.get("category")
+            if (
+                not isinstance(name, str)
+                or not name.strip()
+                or not isinstance(category, str)
+                or not category.strip()
+            ):
                 return response(400, {"error": "name and category are required"})
-            if data["category"] not in VALID_CATEGORY:
+            if category not in VALID_CATEGORY:
                 return response(
                     400,
                     {
@@ -100,7 +118,10 @@ def lambda_handler(event, context):
                         )
                     },
                 )
+            asset_tag = data.get("assetTag", "")
             condition = data.get("condition", "good")
+            if not isinstance(asset_tag, str) or not isinstance(condition, str):
+                return response(400, {"error": "field values must be strings"})
             if condition not in VALID_CONDITION:
                 return response(
                     400, {"error": "condition must be good, fair, or damaged"}
@@ -108,9 +129,9 @@ def lambda_handler(event, context):
 
             item = {
                 "id": str(uuid.uuid4()),
-                "name": data["name"],
-                "category": data["category"],
-                "assetTag": data.get("assetTag", ""),
+                "name": name.strip(),
+                "category": category,
+                "assetTag": asset_tag.strip(),
                 "condition": condition,
                 "status": "available",
                 "borrower": "",
@@ -129,9 +150,9 @@ def lambda_handler(event, context):
                 return response(404, {"error": "equipment not found"})
             return response(200, list_equipment_items())
 
-        # UPDATE
+        # UPDATE (edit data, borrow, return, maintenance)
         if method == "PUT" and item_id:
-            data = json.loads(event.get("body") or "{}")
+            data = parse_json_object(event)
             allowed = (
                 "name",
                 "category",
@@ -144,6 +165,19 @@ def lambda_handler(event, context):
             fields = {k: data[k] for k in allowed if k in data}
             if not fields:
                 return response(400, {"error": "no valid fields to update"})
+            if not all(isinstance(v, str) for v in fields.values()):
+                return response(400, {"error": "field values must be strings"})
+            if "name" in fields:
+                fields["name"] = fields["name"].strip()
+                if not fields["name"]:
+                    return response(400, {"error": "name cannot be empty"})
+            if "assetTag" in fields:
+                fields["assetTag"] = fields["assetTag"].strip()
+            if "borrower" in fields:
+                fields["borrower"] = fields["borrower"].strip()
+            if "dueDate" in fields:
+                fields["dueDate"] = fields["dueDate"].strip()
+
             if "category" in fields and fields["category"] not in VALID_CATEGORY:
                 return response(
                     400,
@@ -175,19 +209,26 @@ def lambda_handler(event, context):
             if existing is None:
                 return response(404, {"error": "equipment not found"})
 
-            existing.update(fields)
-            save_equipment_item(existing)
-            return response(200, existing)
+            merged = {**existing, **fields}
+            if merged.get("status") == "borrowed" and not merged.get("borrower", "").strip():
+                return response(
+                    400, {"error": "borrower is required when status is borrowed"}
+                )
+
+            save_equipment_item(merged)
+            return response(200, merged)
 
         # DELETE
         if method == "DELETE" and item_id:
-            s3.delete_object(Bucket=BUCKET_NAME, Key=item_key(item_id))
+            s3.delete_object(Bucket=get_bucket_name(), Key=item_key(item_id))
             return response(200, {"deleted": item_id})
 
         return response(400, {"error": "unsupported request"})
 
     except json.JSONDecodeError:
         return response(400, {"error": "invalid JSON body"})
+    except ValueError as e:
+        return response(400, {"error": str(e)})
     except Exception as e:
         print("ERROR:", str(e))
         return response(500, {"error": "internal server error"})
