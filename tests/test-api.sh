@@ -2,8 +2,8 @@
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  echo "Usage: $0 <INVOKE_URL>"
-  echo "Example: $0 https://abc123.execute-api.us-east-1.amazonaws.com"
+  echo "Usage: $0 <FUNCTION_URL>"
+  echo "Example: $0 https://<url-id>.lambda-url.us-east-1.on.aws"
   exit 1
 fi
 
