@@ -122,6 +122,20 @@ aws lambda add-permission \
   --function-url-auth-type NONE \
   --region "$REGION" >/dev/null 2>&1 || true
 
+aws lambda add-permission \
+  --function-name "$FUNCTION_NAME" \
+  --statement-id FunctionURLAllowInvokeAction \
+  --action lambda:InvokeFunction \
+  --principal "*" \
+  --invoked-via-function-url \
+  --region "$REGION" >/dev/null 2>&1 || \
+aws lambda add-permission \
+  --function-name "$FUNCTION_NAME" \
+  --statement-id FunctionURLAllowInvokeAction \
+  --action lambda:InvokeFunction \
+  --principal "*" \
+  --region "$REGION" >/dev/null 2>&1 || true
+
 FUNCTION_URL="${FUNCTION_URL%/}"
 echo "Deployment complete!"
 echo "Function URL: ${FUNCTION_URL}"
