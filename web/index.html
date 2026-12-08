@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peminjaman Alat Lab Elektronika</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --border: #d4d8d1;
+      --border-strong: #9aa39a;
+      --text: #18201b;
+      --text-muted: #4a554e;
+      --primary: #1d3b2a;
+      --primary-hover: #142b1e;
+      --danger: #991b1b;
+      --danger-hover: #7f1d1d;
+      --avail-bg: #e6f4ea;
+      --avail-fg: #14532d;
+      --borrow-bg: #fef0e6;
+      --borrow-fg: #9a3412;
+      --maint-bg: #feeceb;
+      --maint-fg: #991b1b;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--bg);
+    }
+
+    a[href], button, select, input[type="submit"], label[for] {
+      cursor: pointer;
+    }
+
+    button:disabled, input:disabled, select:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .summary-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .summary-item strong {
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-left: 4px;
+    }
+
+    main {
+      padding: 24px 0 40px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger {
+      background: var(--surface);
+      color: var(--danger);
+      border-color: #e5b8b8;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--maint-bg);
+      border-color: var(--danger);
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.ok {
+      background: var(--avail-bg);
+      color: var(--avail-fg);
+      border: 1px solid #b7dfc4;
+    }
+
+    .feedback.err {
+      background: var(--maint-bg);
+      color: var(--maint-fg);
+      border: 1px solid #f2c0bd;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar input,
+    .toolbar select {
+      min-height: 44px;
+      padding: 8px 11px;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .toolbar input {
+      flex: 1 1 200px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg);
+    }
+
+    .item-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .status-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-available {
+      background: var(--avail-bg);
+      color: var(--avail-fg);
+    }
+
+    .status-borrowed {
+      background: var(--borrow-bg);
+      color: var(--borrow-fg);
+    }
+
+    .status-maintenance {
+      background: var(--maint-bg);
+      color: var(--maint-fg);
+    }
+
+    .borrow-meta {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .state-box {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+
+    .state-box p {
+      margin: 0 0 12px;
+    }
+
+    dialog {
+      width: min(440px, calc(100% - 32px));
+      padding: 20px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    dialog::backdrop {
+      background: rgba(24, 32, 27, 0.45);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 0 28px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div>
+        <h1>Peminjaman Alat Lab Elektronika</h1>
+      </div>
+      <div class="summary-strip" aria-live="polite">
+        <div class="summary-item">Total<strong id="count-total">-</strong></div>
+        <div class="summary-item">Tersedia<strong id="count-available">-</strong></div>
+        <div class="summary-item">Dipinjam<strong id="count-borrowed">-</strong></div>
+        <div class="summary-item">Maintenance<strong id="count-maintenance">-</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="workspace">
+      <section class="panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Tambah Alat Baru</h2>
+        <form id="create-form" novalidate>
+          <div class="field">
+            <label for="eq-name">Nama Alat</label>
+            <input id="eq-name" name="name" type="text" required placeholder="Contoh: Arduino Uno R3">
+          </div>
+          <div class="field">
+            <label for="eq-category">Kategori</label>
+            <select id="eq-category" name="category" required>
+              <option value="microcontroller">microcontroller</option>
+              <option value="sensor">sensor</option>
+              <option value="measurement">measurement</option>
+              <option value="power">power</option>
+              <option value="component">component</option>
+              <option value="tool">tool</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="eq-tag">Kode Aset (opsional)</label>
+            <input id="eq-tag" name="assetTag" type="text" placeholder="Contoh: LAB-ARD-001">
+          </div>
+          <div class="field">
+            <label for="eq-condition">Kondisi Awal</label>
+            <select id="eq-condition" name="condition">
+              <option value="good">good</option>
+              <option value="fair">fair</option>
+              <option value="damaged">damaged</option>
+            </select>
+          </div>
+          <button id="submit-btn" class="btn btn-primary" type="submit">Simpan ke Inventaris</button>
+          <div id="form-feedback" class="feedback" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="list-heading">
+        <h2 id="list-heading">Daftar Inventaris Alat</h2>
+        <div class="toolbar">
+          <input id="search-input" type="search" aria-label="Cari nama alat, kode aset, atau peminjam" placeholder="Cari nama alat, kode aset, atau peminjam...">
+          <select id="status-filter" aria-label="Filter berdasarkan status">
+            <option value="all">Semua status</option>
+            <option value="available">Tersedia</option>
+            <option value="borrowed">Dipinjam</option>
+            <option value="maintenance">Maintenance</option>
+          </select>
+          <button id="refresh-btn" class="btn btn-secondary" type="button">Muat Ulang</button>
+        </div>
+
+        <div id="list-feedback" class="feedback" role="status" aria-live="polite"></div>
+        <div id="list-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="borrow-dialog" aria-labelledby="borrow-title">
+    <h2 id="borrow-title">Catat Peminjaman Alat</h2>
+    <p id="borrow-item-label" class="subtitle" style="margin-bottom: 14px;"></p>
+    <form id="borrow-form">
+      <input type="hidden" id="borrow-id">
+      <div class="field">
+        <label for="borrower-name">Nama Peminjam</label>
+        <input id="borrower-name" type="text" required placeholder="Nama mahasiswa atau asisten">
+      </div>
+      <div class="field">
+        <label for="borrow-due">Tanggal Jatuh Tempo (opsional)</label>
+        <input id="borrow-due" type="date">
+      </div>
+      <div id="borrow-error" class="feedback err" role="alert"></div>
+      <div class="dialog-actions">
+        <button id="borrow-cancel" class="btn btn-secondary" type="button">Batal</button>
+        <button id="borrow-confirm" class="btn btn-primary" style="width:auto;" type="submit">Konfirmasi Pinjam</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith("http")
+      ? window.location.origin
+      : "https://4s4xbpm2hemqpvlqysrfi7xlfi0adqkh.lambda-url.us-east-1.on.aws";
+
+    let allItems = [];
+    let isLoading = false;
+    let loadError = null;
+
+    const els = {
+      countTotal: document.getElementById("count-total"),
+      countAvail: document.getElementById("count-available"),
+      countBorrow: document.getElementById("count-borrowed"),
+      countMaint: document.getElementById("count-maintenance"),
+      createForm: document.getElementById("create-form"),
+      submitBtn: document.getElementById("submit-btn"),
+      formFeedback: document.getElementById("form-feedback"),
+      listFeedback: document.getElementById("list-feedback"),
+      listContainer: document.getElementById("list-container"),
+      searchInput: document.getElementById("search-input"),
+      statusFilter: document.getElementById("status-filter"),
+      refreshBtn: document.getElementById("refresh-btn"),
+      borrowDialog: document.getElementById("borrow-dialog"),
+      borrowForm: document.getElementById("borrow-form"),
+      borrowId: document.getElementById("borrow-id"),
+      borrowLabel: document.getElementById("borrow-item-label"),
+      borrowerName: document.getElementById("borrower-name"),
+      borrowDue: document.getElementById("borrow-due"),
+      borrowError: document.getElementById("borrow-error"),
+      borrowCancel: document.getElementById("borrow-cancel"),
+      borrowConfirm: document.getElementById("borrow-confirm"),
+    };
+
+    function showFeedback(node, type, message) {
+      node.className = "feedback show " + type;
+      node.textContent = message;
+    }
+
+    function clearFeedback(node) {
+      node.className = "feedback";
+      node.textContent = "";
+    }
+
+    async function apiRequest(path, options = {}) {
+      const res = await fetch(API_BASE + path, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = { error: text || "Respons server tidak valid" };
+      }
+      if (!res.ok) {
+        throw new Error(data.error || "Permintaan gagal (HTTP " + res.status + ")");
+      }
+      return data;
+    }
+
+    function updateCounters() {
+      const total = allItems.length;
+      const avail = allItems.filter((x) => x.status === "available").length;
+      const borrow = allItems.filter((x) => x.status === "borrowed").length;
+      const maint = allItems.filter((x) => x.status === "maintenance").length;
+      els.countTotal.textContent = String(total);
+      els.countAvail.textContent = String(avail);
+      els.countBorrow.textContent = String(borrow);
+      els.countMaint.textContent = String(maint);
+    }
+
+    function renderList() {
+      els.listContainer.innerHTML = "";
+
+      if (isLoading) {
+        const box = document.createElement("div");
+        box.className = "state-box";
+        const p = document.createElement("p");
+        p.textContent = "Memuat daftar alat dari Amazon S3...";
+        box.appendChild(p);
+        els.listContainer.appendChild(box);
+        return;
+      }
+
+      if (loadError) {
+        const box = document.createElement("div");
+        box.className = "state-box";
+        const p = document.createElement("p");
+        p.textContent = "Gagal memuat data: " + loadError;
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn btn-secondary btn-sm";
+        retry.textContent = "Coba Lagi";
+        retry.addEventListener("click", loadItems);
+        box.appendChild(p);
+        box.appendChild(retry);
+        els.listContainer.appendChild(box);
+        return;
+      }
+
+      const q = els.searchInput.value.trim().toLowerCase();
+      const status = els.statusFilter.value;
+      const filtered = allItems.filter((item) => {
+        if (status !== "all" && item.status !== status) return false;
+        if (!q) return true;
+        return [item.name, item.assetTag, item.category, item.borrower]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q));
+      });
+
+      if (allItems.length === 0) {
+        const box = document.createElement("div");
+        box.className = "state-box";
+        const p = document.createElement("p");
+        p.textContent = "Belum ada alat tercatat. Gunakan formulir di samping untuk menambahkan alat pertama.";
+        box.appendChild(p);
+        els.listContainer.appendChild(box);
+        return;
+      }
+
+      if (filtered.length === 0) {
+        const box = document.createElement("div");
+        box.className = "state-box";
+        const p = document.createElement("p");
+        p.textContent = "Tidak ada alat yang cocok dengan pencarian atau filter saat ini.";
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "btn btn-secondary btn-sm";
+        reset.textContent = "Reset Filter";
+        reset.addEventListener("click", () => {
+          els.searchInput.value = "";
+          els.statusFilter.value = "all";
+          renderList();
+        });
+        box.appendChild(p);
+        box.appendChild(reset);
+        els.listContainer.appendChild(box);
+        return;
+      }
+
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      table.innerHTML =
+        "<thead><tr>" +
+        "<th>Alat dan Kode Aset</th>" +
+        "<th>Kategori dan Kondisi</th>" +
+        "<th>Status dan Peminjam</th>" +
+        "<th>Aksi</th>" +
+        "</tr></thead>";
+
+      const tbody = document.createElement("tbody");
+      filtered.forEach((item) => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const nameDiv = document.createElement("div");
+        nameDiv.className = "item-name";
+        nameDiv.textContent = item.name;
+        const tagDiv = document.createElement("div");
+        tagDiv.className = "mono";
+        tagDiv.textContent = item.assetTag ? item.assetTag : "Tanpa kode aset";
+        tdName.appendChild(nameDiv);
+        tdName.appendChild(tagDiv);
+
+        const tdCat = document.createElement("td");
+        const catDiv = document.createElement("div");
+        catDiv.textContent = item.category;
+        const condDiv = document.createElement("div");
+        condDiv.className = "mono";
+        condDiv.textContent = "Kondisi: " + item.condition;
+        tdCat.appendChild(catDiv);
+        tdCat.appendChild(condDiv);
+
+        const tdStatus = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "status-tag status-" + item.status;
+        badge.textContent = item.status;
+        tdStatus.appendChild(badge);
+        if (item.status === "borrowed" && item.borrower) {
+          const meta = document.createElement("div");
+          meta.className = "borrow-meta";
+          meta.textContent =
+            "Peminjam: " + item.borrower + (item.dueDate ? " (tempo " + item.dueDate + ")" : "");
+          tdStatus.appendChild(meta);
+        }
+
+        const tdAct = document.createElement("td");
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        if (item.status === "available") {
+          const bBorrow = document.createElement("button");
+          bBorrow.type = "button";
+          bBorrow.className = "btn btn-secondary btn-sm";
+          bBorrow.textContent = "Pinjam";
+          bBorrow.addEventListener("click", () => openBorrowDialog(item));
+          actions.appendChild(bBorrow);
+
+          const bMaint = document.createElement("button");
+          bMaint.type = "button";
+          bMaint.className = "btn btn-secondary btn-sm";
+          bMaint.textContent = "Maintenance";
+          bMaint.addEventListener("click", () =>
+            updateItem(item.id, { status: "maintenance", condition: "damaged" }, "Alat ditandai maintenance.")
+          );
+          actions.appendChild(bMaint);
+        } else if (item.status === "borrowed") {
+          const bReturn = document.createElement("button");
+          bReturn.type = "button";
+          bReturn.className = "btn btn-secondary btn-sm";
+          bReturn.textContent = "Kembalikan";
+          bReturn.addEventListener("click", () =>
+            updateItem(item.id, { status: "available" }, "Alat berhasil dikembalikan.")
+          );
+          actions.appendChild(bReturn);
+
+          const bMaint = document.createElement("button");
+          bMaint.type = "button";
+          bMaint.className = "btn btn-secondary btn-sm";
+          bMaint.textContent = "Maintenance";
+          bMaint.addEventListener("click", () =>
+            updateItem(item.id, { status: "maintenance", condition: "damaged" }, "Alat dipindahkan ke maintenance.")
+          );
+          actions.appendChild(bMaint);
+        } else {
+          const bReady = document.createElement("button");
+          bReady.type = "button";
+          bReady.className = "btn btn-secondary btn-sm";
+          bReady.textContent = "Tandai Tersedia";
+          bReady.addEventListener("click", () =>
+            updateItem(item.id, { status: "available", condition: "good" }, "Alat kembali tersedia.")
+          );
+          actions.appendChild(bReady);
+        }
+
+        const bDel = document.createElement("button");
+        bDel.type = "button";
+        bDel.className = "btn btn-danger btn-sm";
+        bDel.textContent = "Hapus";
+        bDel.addEventListener("click", () => deleteItem(item));
+        actions.appendChild(bDel);
+
+        tdAct.appendChild(actions);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdCat);
+        tr.appendChild(tdStatus);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      els.listContainer.appendChild(wrap);
+    }
+
+    async function loadItems() {
+      isLoading = true;
+      loadError = null;
+      els.refreshBtn.disabled = true;
+      renderList();
+      try {
+        const items = await apiRequest("/equipment");
+        allItems = Array.isArray(items)
+          ? items.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+          : [];
+        updateCounters();
+      } catch (err) {
+        loadError = err.message;
+      } finally {
+        isLoading = false;
+        els.refreshBtn.disabled = false;
+        renderList();
+      }
+    }
+
+    async function updateItem(id, payload, okMessage) {
+      clearFeedback(els.listFeedback);
+      try {
+        await apiRequest("/equipment/" + encodeURIComponent(id), {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        showFeedback(els.listFeedback, "ok", okMessage);
+        await loadItems();
+      } catch (err) {
+        showFeedback(els.listFeedback, "err", err.message);
+      }
+    }
+
+    async function deleteItem(item) {
+      if (!window.confirm("Hapus alat \"" + item.name + "\" dari inventaris?")) {
+        return;
+      }
+      clearFeedback(els.listFeedback);
+      try {
+        await apiRequest("/equipment/" + encodeURIComponent(item.id), {
+          method: "DELETE",
+        });
+        showFeedback(els.listFeedback, "ok", "Alat \"" + item.name + "\" berhasil dihapus.");
+        await loadItems();
+      } catch (err) {
+        showFeedback(els.listFeedback, "err", err.message);
+      }
+    }
+
+    function openBorrowDialog(item) {
+      clearFeedback(els.borrowError);
+      els.borrowId.value = item.id;
+      els.borrowLabel.textContent = item.name + (item.assetTag ? " (" + item.assetTag + ")" : "");
+      els.borrowerName.value = "";
+      els.borrowDue.value = "";
+      els.borrowDialog.showModal();
+      els.borrowerName.focus();
+    }
+
+    els.borrowCancel.addEventListener("click", () => els.borrowDialog.close());
+
+    els.borrowForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFeedback(els.borrowError);
+      const borrower = els.borrowerName.value.trim();
+      if (!borrower) {
+        showFeedback(els.borrowError, "err", "Nama peminjam wajib diisi.");
+        return;
+      }
+      els.borrowConfirm.disabled = true;
+      try {
+        await apiRequest("/equipment/" + encodeURIComponent(els.borrowId.value), {
+          method: "PUT",
+          body: JSON.stringify({
+            status: "borrowed",
+            borrower,
+            dueDate: els.borrowDue.value || "",
+          }),
+        });
+        els.borrowDialog.close();
+        showFeedback(els.listFeedback, "ok", "Peminjaman berhasil dicatat atas nama " + borrower + ".");
+        await loadItems();
+      } catch (err) {
+        showFeedback(els.borrowError, "err", err.message);
+      } finally {
+        els.borrowConfirm.disabled = false;
+      }
+    });
+
+    els.createForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFeedback(els.formFeedback);
+      const formData = new FormData(els.createForm);
+      const payload = {
+        name: String(formData.get("name") || "").trim(),
+        category: String(formData.get("category") || ""),
+        assetTag: String(formData.get("assetTag") || "").trim(),
+        condition: String(formData.get("condition") || "good"),
+      };
+      if (!payload.name) {
+        showFeedback(els.formFeedback, "err", "Nama alat wajib diisi.");
+        return;
+      }
+      els.submitBtn.disabled = true;
+      try {
+        const created = await apiRequest("/equipment", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        els.createForm.reset();
+        showFeedback(els.formFeedback, "ok", "Alat \"" + created.name + "\" berhasil ditambahkan.");
+        await loadItems();
+      } catch (err) {
+        showFeedback(els.formFeedback, "err", err.message);
+      } finally {
+        els.submitBtn.disabled = false;
+      }
+    });
+
+    els.searchInput.addEventListener("input", renderList);
+    els.statusFilter.addEventListener("change", renderList);
+    els.refreshBtn.addEventListener("click", loadItems);
+
+    loadItems();
+  </script>
+</body>
+</html>

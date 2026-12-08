@@ -234,6 +234,12 @@ class LambdaHandlerUnitTests(unittest.TestCase):
         code, _ = self._call("POST", f"/equipment/{item_id}", {"name": "X", "category": "tool"})
         self.assertEqual(code, 400)
 
+    def test_root_serves_web_ui(self):
+        resp = self.mod.lambda_handler(make_event("GET", "/"), None)
+        self.assertEqual(resp["statusCode"], 200)
+        self.assertIn("text/html", resp["headers"]["Content-Type"])
+        self.assertIn("Peminjaman Alat Lab Elektronika", resp["body"])
+
     def test_storage_failure_and_recovery_simulation(self):
         _, item = self._call("POST", "/equipment", {"name": "Bench PSU", "category": "power"})
 

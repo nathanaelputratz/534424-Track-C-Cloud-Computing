@@ -48,7 +48,9 @@ AWS Lambda — lab-equipment-handler (Python 3.12, Reserved Concurrency: 5)
 ```
 .
 ├── lambda/
-│   └── lambda_function.py          # Handler CRUD, validasi input, & integrasi S3
+│   └── lambda_function.py          # Handler CRUD, validasi input, Web UI, & integrasi S3
+├── web/
+│   └── index.html                  # Web App CRUD sederhana (disajikan pada GET /)
 ├── deploy/
 │   ├── deploy.sh                   # Skrip AWS CLI reproducible untuk deployment
 │   └── cleanup.sh                  # Skrip AWS CLI untuk teardown seluruh resource
@@ -73,10 +75,11 @@ AWS Lambda — lab-equipment-handler (Python 3.12, Reserved Concurrency: 5)
 Setiap unit alat disimpan sebagai objek JSON terpisah di S3 (`equipment/<id>.json`) dengan atribut:
 `id` (UUID v4, *immutable*), `name`, `category` (`microcontroller` | `sensor` | `measurement` | `power` | `component` | `tool`), `assetTag`, `condition` (`good` | `fair` | `damaged`), `status` (`available` | `borrowed` | `maintenance`), `borrower` (wajib saat `borrowed`, otomatis dikosongkan saat `available`/`maintenance`), `dueDate`, `createdAt` (UTC ISO 8601, *immutable*).
 
-## Daftar Endpoint API (4 Operasi CRUD, 5 Route)
+## Daftar Endpoint API (Web UI + 4 Operasi CRUD, 5 Route)
 
 | Operasi | Method | Path | Operasi S3 | Respons Utama |
 | :--- | :--- | :--- | :--- | :--- |
+| Web App UI | `GET` | `/` | - | `200 OK` (`text/html`) |
 | Create | `POST` | `/equipment` | `PutObject` | `201 Created`, `400 Bad Request` |
 | Read (all) | `GET` | `/equipment` | `ListObjectsV2` + `GetObject` | `200 OK` |
 | Read (one) | `GET` | `/equipment/{id}` | `GetObject` | `200 OK`, `404 Not Found` |

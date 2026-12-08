@@ -9,6 +9,7 @@ CONCURRENCY="${CONCURRENCY:-5}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LAMBDA_SRC="${REPO_ROOT}/lambda/lambda_function.py"
+WEB_UI_SRC="${REPO_ROOT}/web/index.html"
 
 if [ ! -f "$LAMBDA_SRC" ]; then
   echo "Error: ${LAMBDA_SRC} not found."
@@ -43,14 +44,16 @@ aws s3api put-public-access-block \
 echo "Block Public Access enabled."
 echo
 
-echo "3. Packaging Lambda code"
-python3 - "$LAMBDA_SRC" "$ZIP_FILE" <<'PY'
-import sys, zipfile
-src, dst = sys.argv[1], sys.argv[2]
+echo "3. Packaging Lambda code and Web UI"
+python3 - "$LAMBDA_SRC" "$WEB_UI_SRC" "$ZIP_FILE" <<'PY'
+import os, sys, zipfile
+lambda_src, web_src, dst = sys.argv[1], sys.argv[2], sys.argv[3]
 with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
-    zf.write(src, arcname="lambda_function.py")
+    zf.write(lambda_src, arcname="lambda_function.py")
+    if os.path.isfile(web_src):
+        zf.write(web_src, arcname="index.html")
 PY
-echo "Packaged ${LAMBDA_SRC}."
+echo "Packaged ${LAMBDA_SRC} and ${WEB_UI_SRC}."
 echo
 
 echo "4. Creating/updating Lambda function (${FUNCTION_NAME})"

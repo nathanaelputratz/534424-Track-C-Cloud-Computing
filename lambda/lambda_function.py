@@ -2,12 +2,14 @@ import json
 import os
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError
 
 s3 = boto3.client("s3")
 PREFIX = "equipment/"
+BASE_DIR = Path(__file__).resolve().parent
 
 VALID_CATEGORY = (
     "microcontroller",
@@ -25,12 +27,34 @@ def get_bucket_name():
     return os.environ["BUCKET_NAME"]
 
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+}
+
+
 def response(code, body):
     return {
         "statusCode": code,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {"Content-Type": "application/json", **CORS_HEADERS},
         "body": json.dumps(body),
     }
+
+
+def html_response(code, html):
+    return {
+        "statusCode": code,
+        "headers": {"Content-Type": "text/html; charset=utf-8"},
+        "body": html,
+    }
+
+
+def load_web_ui():
+    for candidate in (BASE_DIR / "index.html", BASE_DIR.parent / "web" / "index.html"):
+        if candidate.is_file():
+            return candidate.read_text(encoding="utf-8")
+    return None
 
 
 def item_key(item_id):
@@ -91,6 +115,17 @@ def list_equipment_items():
 
 def lambda_handler(event, context):
     method = event["requestContext"]["http"]["method"]
+    raw_path = (event.get("rawPath") or "/").rstrip("/") or "/"
+
+    if method == "OPTIONS":
+        return {"statusCode": 204, "headers": CORS_HEADERS, "body": ""}
+
+    if method == "GET" and raw_path in ("/", "/index.html"):
+        html = load_web_ui()
+        if html is not None:
+            return html_response(200, html)
+        return response(404, {"error": "web UI not found"})
+
     valid_route, item_id = parse_route(event)
     if not valid_route:
         return response(404, {"error": "route not found"})
