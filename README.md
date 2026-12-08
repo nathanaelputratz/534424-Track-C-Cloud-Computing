@@ -142,8 +142,6 @@ Skrip [deploy/cleanup.sh](deploy/cleanup.sh) menghapus secara berurutan:
 3. Seluruh objek di dalam bucket `lab-equipment-data` beserta bucket S3-nya.
 4. CloudWatch Log Group `/aws/lambda/lab-equipment-handler`.
 
-> **Catatan Sandbox:** Selain pembersihan eksplisit via `./deploy/cleanup.sh`, lingkungan *AWS Academy Cloud Foundations – Sandbox* juga secara otomatis menghapus seluruh resource saat sesi berakhir (*End Lab* / timer `0:00`).
-
 ---
 
 ## Keamanan & Kredensial
