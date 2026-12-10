@@ -65,8 +65,8 @@ AWS Lambda — lab-equipment-handler (Python 3.12, Reserved Concurrency: 5)
 ```
 
 **Prasyarat / Dependensi:**
-- **Runtime AWS Lambda:** Python 3.12 (`boto3` dan `botocore` sudah tersedia bawaan; tercatat di [requirements.txt](requirements.txt) untuk referensi lokal).
-- **Lingkungan Deploy & Uji:** AWS CLI v2 (aktif otomatis di AWS CloudShell / VS Code Lab IDE), `python3`, `curl`, dan `bash`.
+- **Runtime AWS Lambda:** Python 3.12 (`boto3` dan `botocore` yang sudah tersedia secara bawaan dan tercatat pada [requirements.txt](requirements.txt)).
+- **Lingkungan Deploy & Uji:** AWS CLI v2 (aktif otomatis di AWS CloudShell), `python3`, `curl`, dan `bash`.
 
 ---
 
